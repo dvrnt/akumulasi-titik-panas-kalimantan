@@ -1,0 +1,95 @@
+* { box-sizing: border-box; }
+:where(body, h1, h2, p, fieldset, legend, button, input) { margin: 0; padding: 0; }
+[hidden], .symbols { display: none !important; }
+body {
+  color: var(--ink);
+  background: var(--paper);
+  font: var(--body)/var(--normal) var(--font-ui);
+  overflow-wrap: anywhere;
+}
+h1 {
+  color: var(--navy);
+  font: var(--bold) var(--headline)/var(--tight) var(--font-ed);
+  text-wrap: balance;
+}
+h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  color: var(--navy);
+  font-size: var(--heading);
+}
+:where(button) {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--s2);
+  min-width: var(--target);
+  min-height: var(--target);
+  border: 0;
+  background: var(--paper);
+  color: var(--navy);
+  font: inherit;
+  font-weight: var(--bold);
+  cursor: pointer;
+}
+button:hover, .layer:hover, button[aria-expanded="true"] {
+  background: var(--tint);
+  color: var(--accent);
+}
+:focus-visible {
+  outline: calc(2 * var(--rule)) solid var(--accent);
+  outline-offset: calc(-2 * var(--rule));
+}
+.retry {
+  padding-inline: var(--s4);
+  border: var(--rule) solid var(--accent);
+  border-radius: var(--radius);
+}
+.icon {
+  width: var(--icon);
+  height: var(--icon);
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: var(--stroke);
+}
+.dot, .swatch { display: inline-block; flex: none; }
+.dot {
+  width: var(--s2);
+  height: var(--s2);
+  border-radius: 50%;
+  background: var(--high);
+}
+.swatch {
+  width: var(--s3);
+  height: var(--s3);
+  border-radius: var(--corner);
+  border: var(--rule) solid var(--layer);
+  background: var(--layer);
+  background: color-mix(in srgb, var(--layer) 40%, var(--paper));
+}
+.palm { --layer: var(--palm); }
+.mining { --layer: var(--mining); }
+.wood { --layer: var(--wood); }
+.fiber { --layer: var(--fiber); }
+.layer {
+  min-height: var(--target);
+  display: grid;
+  grid-template-columns: var(--s3) minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--s2);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.layer i { justify-self: center; }
+.layer input {
+  width: var(--icon);
+  height: var(--icon);
+  accent-color: var(--accent);
+  cursor: inherit;
+}
+.layer:has(:disabled) { color: var(--muted); cursor: default; }
+.layer:has(:focus-visible) { outline: calc(2 * var(--rule)) solid var(--accent); }

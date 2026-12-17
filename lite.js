@@ -1,34 +1,49 @@
 /* global L */
-const number = new Intl.NumberFormat('id-ID');
-let map, highLayer, concessionLayers = {}, concessionLoading = false, concessionsLoaded = false;
-
 const $ = id => document.getElementById(id);
-const concessionLabels = {'Oil Palm': 'Kelapa sawit', 'Mining': 'Tambang', 'Logging': 'Kayu', 'Wood Fiber': 'Kayu fiber'};
+const number = new Intl.NumberFormat('id-ID');
+const panelButtons = document.querySelectorAll('.panel-bar button');
+const layerInputs = document.querySelectorAll('[data-concession-type]');
+let map, selectedLayer;
 
-function positionHud() {
-  const topbar = document.querySelector('.topbar');
-  const metrics = document.querySelector('.metrics');
-  const controls = document.querySelector('.controls');
-  if (!topbar || !metrics || !controls) return;
-  const gap = 8;
-  const topbarBottom = topbar.getBoundingClientRect().bottom;
-  metrics.style.top = `${Math.ceil(topbarBottom + gap)}px`;
-  controls.style.top = `${Math.ceil(metrics.getBoundingClientRect().bottom + gap)}px`;
+function openPanel(active) {
+  for (const button of panelButtons) {
+    button.setAttribute('aria-expanded', String(button === active));
+    $(button.getAttribute('aria-controls')).classList.toggle('open', button === active);
+  }
+  document.querySelector('.panel-body').scrollTop = 0;
 }
 
-const FixedDotLayer = L.Layer.extend({
+for (const button of panelButtons) {
+  button.addEventListener('click', () => openPanel(button.matches('[aria-expanded="true"]') ? null : button));
+}
+
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  if (selectedLayer) {
+    clearInfo();
+    $('map').focus();
+    return;
+  }
+  const active = document.querySelector('.panel-bar [aria-expanded="true"]');
+  if (active?.offsetWidth) {
+    openPanel(null);
+    active.focus();
+  }
+});
+
+const FixedDotLayer = window.L && L.Layer.extend({
   initialize(points) {
     this.points = points;
   },
   onAdd(mapInstance) {
     this.map = mapInstance;
-    this.canvas = L.DomUtil.create('canvas', 'fixed-hotspot-dots');
+    this.canvas = L.DomUtil.create('canvas', 'fixed-hotspot-dots leaflet-zoom-hide');
     this.map.getPane('hotspotsPane').appendChild(this.canvas);
-    this.map.on('moveend zoomend resize', this.redraw, this);
+    this.map.on('moveend', this.redraw, this);
     this.redraw();
   },
   onRemove(mapInstance) {
-    mapInstance.off('moveend zoomend resize', this.redraw, this);
+    mapInstance.off('moveend', this.redraw, this);
     this.canvas?.remove();
   },
   redraw() {
@@ -44,7 +59,7 @@ const FixedDotLayer = L.Layer.extend({
     const context = canvas.getContext('2d');
     context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     context.clearRect(0, 0, size.x, size.y);
-    context.fillStyle = '#d74424';
+    context.fillStyle = getComputedStyle(canvas).getPropertyValue('--high').trim();
     context.globalAlpha = 0.82;
     context.beginPath();
     for (const [lon, lat] of this.points) {
@@ -60,21 +75,52 @@ const FixedDotLayer = L.Layer.extend({
 });
 
 function initMap() {
-  map = L.map('map', {zoomControl: false}).setView([0.25, 114.1], 5);
-  map.createPane('concessionsPane');
-  map.getPane('concessionsPane').style.zIndex = 420;
-  map.createPane('hotspotsPane');
-  map.getPane('hotspotsPane').style.zIndex = 650;
+  map = L.map('map', {zoomControl: false, trackResize: false, zoomSnap: 0.1});
+  map.createPane('concessionsPane').style.zIndex = 420;
+  map.createPane('hotspotsPane').style.zIndex = 650;
   map.getPane('hotspotsPane').style.pointerEvents = 'none';
-  map.createPane('concessionTooltipPane');
-  map.getPane('concessionTooltipPane').style.zIndex = 750;
-  L.control.zoom({position: 'topright'}).addTo(map);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+
+  L.control.zoom({position: 'topright', zoomInTitle: 'Perbesar', zoomOutTitle: 'Perkecil'}).addTo(map);
+  const reset = L.control({position: 'topright'});
+  reset.onAdd = () => {
+    const button = $('resetView');
+    button.hidden = false;
+    button.classList.add('leaflet-bar');
+    L.DomEvent.disableClickPropagation(button);
+    button.addEventListener('click', fitKalimantan);
+    return button;
+  };
+  reset.addTo(map);
+
+  // Frame all four concession types and the hotspot extent, not the page behind the panels.
+  let overview = true;
+  function fitKalimantan() {
+    const {x, y} = map.getSize();
+    const right = y > x + 160 ? 12 : 60;
+    map.fitBounds([[-4.25, 108.75], [4.45, 119.1]], {
+      paddingTopLeft: [12, 14], paddingBottomRight: [right, 32], animate: false
+    });
+    overview = true;
+  }
+  fitKalimantan();
+  map.on('movestart', () => {
+    overview = false;
+    clearInfo();
+  });
+  // Opening a disclosure changes the map cell without a window resize. Keep manual views intact.
+  new ResizeObserver(() => {
+    map.invalidateSize({animate: false});
+    if (overview) fitKalimantan();
+  }).observe($('map'));
+
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 18,
     updateWhenIdle: true,
     keepBuffer: 1,
-    attribution: '&copy; OpenStreetMap contributors'
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
   }).addTo(map);
+  map.on('click', clearInfo);
+  $('dismissInfo').addEventListener('click', clearInfo);
 }
 
 function updateStats(summary) {
@@ -83,55 +129,69 @@ function updateStats(summary) {
   $('concessionPercent').textContent = `${summary.insideConcessionPct.toLocaleString('id-ID', {maximumFractionDigits: 1})}%`;
 }
 
-function selectedConcessionTypes() {
-  return new Set([...document.querySelectorAll('[data-concession-type]')]
-    .filter(input => input.checked)
-    .map(input => input.dataset.concessionType));
+function clearInfo() {
+  if (!selectedLayer) return;
+  selectedLayer.setStyle({weight: 1, fillOpacity: .20});
+  selectedLayer = null;
+  $('featureInfo').hidden = true;
 }
 
-function syncConcessionVisibility() {
-  const selected = selectedConcessionTypes();
-  Object.entries(concessionLayers).forEach(([rawType, layer]) => {
-    const shouldShow = selected.has(rawType);
-    if (shouldShow) layer.addTo(map);
-    else layer.remove();
+function bindConcession(feature, input) {
+  const label = input.closest('label');
+  const color = getComputedStyle(label.querySelector('.swatch')).getPropertyValue('--layer').trim();
+  const layer = L.geoJSON(feature, {
+    pane: 'concessionsPane',
+    bubblingMouseEvents: false,
+    style: {color, weight: 1, fillColor: color, fillOpacity: .20}
   });
+
+  // Keep details inside the map, clear of the zoom buttons even on an edge tap.
+  function showInfo(pinned) {
+    clearInfo();
+    selectedLayer = layer;
+    layer.setStyle({weight: 2, fillOpacity: .24});
+    $('featureName').textContent = 'Konsesi: ' + label.textContent.trim();
+    $('dismissInfo').hidden = !pinned;
+    $('featureInfo').hidden = false;
+  }
+  layer.on({
+    mouseover: () => {
+      if (!selectedLayer && matchMedia('(hover: hover)').matches) showInfo(false);
+    },
+    mouseout: () => {
+      if (selectedLayer === layer && $('dismissInfo').hidden) clearInfo();
+    },
+    click: () => showInfo(true)
+  });
+  function sync() {
+    if (input.checked) layer.addTo(map);
+    else {
+      if (selectedLayer === layer) clearInfo();
+      layer.remove();
+    }
+  }
+  input.addEventListener('change', sync);
+  sync();
 }
 
 async function loadConcessions() {
-  if (concessionsLoaded || concessionLoading) return;
-  concessionLoading = true;
+  $('retryLayers').hidden = true;
+  $('layerStatus').textContent = 'Memuat lapisan konsesi…';
   try {
     const response = await fetch('data/mobile/concessions-lite.geojson', {cache: 'force-cache'});
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const types = {'Oil Palm':'#7354a3', 'Wood Fiber':'#3f8e75', 'Mining':'#7f6354', 'Logging':'#386d9c'};
-    const geojson = await response.json();
-    geojson.features.forEach(feature => {
-      const rawType = feature.properties.concession_type || 'Tidak diketahui';
-      const type = concessionLabels[rawType] || rawType;
-      const color = types[rawType] || '#664f91';
-      const layer = L.geoJSON(feature, {
-        pane: 'concessionsPane',
-        style: {color, weight: 1, fillColor: color, fillOpacity: .20}
-      });
-      layer.bindTooltip(`<b>${type}</b><br>Area konsesi Kalimantan`, {
-        sticky: true,
-        direction: 'top',
-        pane: 'concessionTooltipPane',
-        className: 'concession-tooltip'
-      });
-      layer.on({
-        mouseover: event => event.target.setStyle({weight: 2, fillOpacity: .24}),
-        mouseout: event => layer.setStyle({weight: 1, fillOpacity: .20})
-      });
-      concessionLayers[rawType] = layer;
-    });
-    concessionsLoaded = true;
-    syncConcessionVisibility();
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    const {features} = await response.json();
+    const byType = new Map(features.map(feature => [feature.properties.concession_type, feature]));
+    for (const input of layerInputs) {
+      if (!byType.has(input.dataset.concessionType)) throw new Error('Data konsesi tidak lengkap');
+    }
+    for (const input of layerInputs) bindConcession(byType.get(input.dataset.concessionType), input);
+    $('concessionTypeControls').disabled = false;
+    $('layerStatus').hidden = true;
   } catch (error) {
     console.error(error);
-  } finally {
-    concessionLoading = false;
+    $('layerStatus').textContent = 'Lapisan konsesi gagal dimuat.';
+    $('retryLayers').hidden = false;
   }
 }
 
@@ -141,30 +201,26 @@ async function boot() {
       fetch('data/mobile/high-summary.json', {cache: 'force-cache'}),
       fetch('data/mobile/hotspots-high-2026-08-01_2026-08-28.json', {cache: 'force-cache'})
     ]);
-    if (!summaryResponse.ok || !hotspotResponse.ok) throw new Error('Payload hotspot high tidak tersedia');
+    if (!summaryResponse.ok || !hotspotResponse.ok) throw new Error('Data titik panas tidak tersedia');
     const [summary, hotspots] = await Promise.all([summaryResponse.json(), hotspotResponse.json()]);
     if (hotspots.points.length !== summary.totalHigh) throw new Error('Jumlah titik tidak konsisten');
     initMap();
     updateStats(summary);
-    positionHud();
-    window.addEventListener('resize', positionHud);
-    highLayer = new FixedDotLayer(hotspots.points).addTo(map);
-    $('hotspotToggle').addEventListener('change', event => {
-      if (event.target.checked) highLayer.addTo(map);
-      else highLayer.remove();
-    });
-    document.querySelectorAll('[data-concession-type]').forEach(input => {
-      input.addEventListener('change', async () => {
-        await loadConcessions();
-        syncConcessionVisibility();
-      });
-    });
-    await loadConcessions();
+    const highLayer = new FixedDotLayer(hotspots.points);
+    const toggle = $('hotspotToggle');
+    if (toggle.checked) highLayer.addTo(map);
+    toggle.addEventListener('change', () => toggle.checked ? highLayer.addTo(map) : highLayer.remove());
+    toggle.disabled = false;
     $('loading').hidden = true;
+    await loadConcessions();
   } catch (error) {
     console.error(error);
-    $('loading').textContent = 'Peta tidak dapat dimuat. Buka melalui server lokal.';
+    $('mapStatus').textContent = 'Peta gagal dimuat. Periksa koneksi internet Anda.';
+    $('layerStatus').hidden = true;
+    $('retryMap').hidden = false;
   }
 }
 
+$('retryMap').addEventListener('click', () => location.reload());
+$('retryLayers').addEventListener('click', loadConcessions);
 boot();

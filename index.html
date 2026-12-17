@@ -4,35 +4,87 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b3a61">
-  <title>Hotspot high Kalimantan, 1-28 Agustus 2026</title>
+  <title>Akumulasi titik panas di Kalimantan | 1–28 Agustus 2026</title>
   <link rel="preconnect" href="https://unpkg.com">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="design/tokens.css">
+  <link rel="stylesheet" href="design/kit.css">
   <link rel="stylesheet" href="lite.css">
 </head>
 <body>
-  <main id="map" aria-label="Peta statis hotspot high Kalimantan"></main>
-  <header class="topbar">
-    <p class="eyebrow">SIPONGI · 1-28 AGUSTUS 2026</p>
-    <h1>Akumulasi titik panas di Kalimantan</h1>
-    <p class="date">Confidence tinggi · akumulasi periode</p>
-    <p class="source-credit">Sumber: Data akumulasi hotspot SiPongi<br>Kementerian Kehutanan · Periode 1-28 Agustus 2026 · Filter tingkat kepercayaan tinggi<br>Tutupan lahan: MapBiomas Indonesia 2024<br>Peta konsesi: Global Forest Watch<br>Diolah (DIV/SPW/XNA/JUD)</p>
-  </header>
-  <section class="metrics" aria-label="Ringkasan hotspot high">
-    <div><span>Hotspot high</span><strong id="totalHigh">—</strong></div>
-    <div><span>Dalam konsesi</span><strong id="insideConcession">—</strong></div>
-    <div><span>Persentase konsesi</span><strong id="concessionPercent">—</strong></div>
-  </section>
-  <aside class="controls" aria-label="Kontrol peta">
-    <label><input id="hotspotToggle" type="checkbox" checked><i class="high"></i>Titik hotspot high</label>
-    <div id="concessionTypeControls" class="concession-types">
-      <span class="control-caption">Jenis konsesi</span>
-      <label><input type="checkbox" data-concession-type="Oil Palm" checked>Kelapa sawit</label>
-      <label><input type="checkbox" data-concession-type="Mining" checked>Tambang</label>
-      <label><input type="checkbox" data-concession-type="Logging" checked>Kayu</label>
-      <label><input type="checkbox" data-concession-type="Wood Fiber" checked>Kayu fiber</label>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="layersIcon" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></symbol>
+    <symbol id="infoIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+  </svg>
+
+  <div class="sidebar">
+    <div class="intro">
+      <header class="topbar">
+        <p class="eyebrow">1–28 Agustus 2026 <span>Kepercayaan tinggi</span></p>
+        <h1>Akumulasi titik panas di Kalimantan</h1>
+      </header>
+      <section class="metrics" aria-label="Ringkasan titik panas dengan tingkat kepercayaan tinggi">
+        <div><strong id="totalHigh">…</strong><span><i class="dot" aria-hidden="true"></i>Titik panas</span></div>
+        <div><strong id="insideConcession">…</strong><span>Dalam konsesi</span></div>
+        <div><strong id="concessionPercent">…</strong><span>Porsi konsesi</span></div>
+      </section>
     </div>
-  </aside>
-  <div id="loading" role="status">Memuat hotspot high…</div>
+
+    <aside class="controls" aria-label="Kontrol dan informasi peta">
+      <div class="panel-bar">
+        <button type="button" aria-controls="layers" aria-expanded="false">
+          <svg class="icon" aria-hidden="true"><use href="#layersIcon"/></svg>Lapisan peta
+          <svg class="icon chevron" aria-hidden="true"><use href="#chevron"/></svg>
+        </button>
+        <button type="button" aria-controls="sources" aria-expanded="false">
+          <svg class="icon" aria-hidden="true"><use href="#infoIcon"/></svg>Sumber data
+          <svg class="icon chevron" aria-hidden="true"><use href="#chevron"/></svg>
+        </button>
+      </div>
+      <div class="panel-body">
+        <section id="layers" class="panel" aria-label="Lapisan peta">
+          <h2><svg class="icon" aria-hidden="true"><use href="#layersIcon"/></svg>Lapisan peta</h2>
+          <label class="layer"><i class="dot" aria-hidden="true"></i>Titik panas<input id="hotspotToggle" type="checkbox" checked disabled></label>
+          <fieldset id="concessionTypeControls" disabled>
+            <legend>Jenis konsesi</legend>
+            <div class="concession-types">
+              <label class="layer"><i class="swatch palm" aria-hidden="true"></i>Kelapa sawit<input type="checkbox" data-concession-type="Oil Palm" checked></label>
+              <label class="layer"><i class="swatch mining" aria-hidden="true"></i>Tambang<input type="checkbox" data-concession-type="Mining" checked></label>
+              <label class="layer"><i class="swatch wood" aria-hidden="true"></i>Kayu<input type="checkbox" data-concession-type="Logging" checked></label>
+              <label class="layer"><i class="swatch fiber" aria-hidden="true"></i>Kayu fiber<input type="checkbox" data-concession-type="Wood Fiber" checked></label>
+            </div>
+          </fieldset>
+          <p id="layerStatus" role="status">Memuat lapisan konsesi…</p>
+          <button class="retry" id="retryLayers" type="button" hidden>Coba lagi</button>
+        </section>
+        <section id="sources" class="panel" aria-label="Sumber data">
+          <h2><svg class="icon" aria-hidden="true"><use href="#infoIcon"/></svg>Sumber data</h2>
+          <p><b>Titik panas:</b> SiPongi, Kementerian Kehutanan. Data 1–28 Agustus 2026 dengan tingkat kepercayaan tinggi.</p>
+          <p><b>Tutupan lahan:</b> MapBiomas Indonesia 2024</p>
+          <p><b>Peta konsesi:</b> Global Forest Watch</p>
+          <p>Diolah oleh DIV/SPW/XNA/JUD</p>
+        </section>
+      </div>
+    </aside>
+  </div>
+
+  <main class="map-frame" aria-label="Peta titik panas dan konsesi di Kalimantan">
+    <div id="map" aria-label="Peta interaktif Kalimantan"></div>
+    <div id="featureInfo" hidden>
+      <span id="featureName" role="status"></span>
+      <button type="button" id="dismissInfo" aria-label="Tutup informasi konsesi">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <button type="button" id="resetView" title="Tampilkan seluruh Kalimantan" aria-label="Tampilkan seluruh Kalimantan" hidden>
+      <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
+    </button>
+    <div id="loading">
+      <p id="mapStatus" role="status">Memuat peta titik panas…</p>
+      <button class="retry" id="retryMap" type="button" hidden>Muat ulang</button>
+    </div>
+  </main>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="lite.js"></script>
 </body>
