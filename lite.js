@@ -96,6 +96,14 @@ function initMap() {
   let overview = true;
   function fitKalimantan() {
     const {x, y} = map.getSize();
+    // The reference shows 13.25° of longitude, centered north-east of the
+    // hotspots. Preserve that center and scale on phones of different widths.
+    if (x <= 900 && y >= .9 * x) {
+      const zoom = Math.log2(360 * x / (256 * 13.25));
+      map.setView([1.48, 114.68], zoom, {animate: false});
+      overview = true;
+      return;
+    }
     const controls = $('resetView').parentElement;
     const bounds = L.latLngBounds([[-4.25, 108.55], [4.45, 119.30]]);
     const right = y > x + controls.offsetHeight ? 12 : controls.offsetWidth + 22;

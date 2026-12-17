@@ -14,7 +14,7 @@ body {
   max-width: 44rem;
   margin-inline: auto;
 }
-.topbar { padding: var(--s3) var(--gutter); text-align: center; }
+.topbar { padding: var(--s3) var(--gutter); text-align: left; }
 h1 span { white-space: nowrap; }
 .subtitle {
   margin-top: var(--s1);

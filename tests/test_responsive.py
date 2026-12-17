@@ -74,9 +74,17 @@ def exercise(page):
     assert page.evaluate("""getComputedStyle(document.querySelector('h1')).fontFamily.startsWith('Lora') &&
                              [...document.fonts].some(f => f.family === 'Lora' && f.status === 'loaded')""")
     assert page.locator('.layer input:checked').count() == 5
+    assert page.locator(SOURCES).text_content().strip() == 'Sumber'
+    assert page.locator('#sources h2').text_content().strip() == 'Sumber'
     for width, height in SIZES:
         page.set_viewport_size({'width': width, 'height': height})
         check_layout(page)
+        assert page.locator('h1, .subtitle').evaluate_all(
+            "els => els.every(el => getComputedStyle(el).textAlign === 'left')")
+        if width <= 900 and height > width:
+            lat, lng, span = page.evaluate('''() => [map.getCenter().lat, map.getCenter().lng,
+                map.getBounds().getEast() - map.getBounds().getWest()]''')
+            assert abs(lat - 1.48) < .05 and abs(lng - 114.68) < .05 and abs(span - 13.25) < .55, (lat, lng, span)
         if height > 520:
             assert page.is_visible(LAYERS) and not page.is_visible('.panel')
             assert page.locator('h1').bounding_box()['y'] < page.locator('.subtitle').bounding_box()['y']

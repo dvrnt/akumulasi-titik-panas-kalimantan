@@ -2,7 +2,7 @@
 
 - **Membaca sebaran:** judul, periode, dan tiga angka tetap terlihat. Titik merah menunjukkan titik panas dengan kepercayaan tinggi. Persentase memakai jumlah titik panas dalam konsesi dibagi jumlah seluruh titik panas, bukan luas lahan.
 - **Membandingkan lapisan:** aktifkan atau matikan tiap lapisan lewat label atau kotak centang. Pilihan tampilan tidak mengubah angka ringkasan. Ketuk area konsesi untuk melihat jenisnya. Tombol empat sudut mengembalikan cakupan awal.
-- **Memeriksa sumber:** buka Sumber data pada ponsel atau gulir panel samping pada layar lebar.
+- **Memeriksa sumber:** buka Sumber pada ponsel atau gulir panel samping pada layar lebar.
 
 ## Tata letak dan gaya
 
