@@ -6,9 +6,9 @@
 
 ## Tata letak dan gaya
 
-Ukuran minimum yang diuji 320 × 480 piksel. Layar tegak menempatkan peta di antara ringkasan dan dua tombol. Hanya satu panel bawah terbuka pada suatu waktu. Layar lebar dan ponsel mendatar menggunakan kolom samping dengan bagian yang bisa digulir. Area peta tidak berada di balik panel.
+Ukuran minimum yang diuji 320 × 480 piksel. Layar tegak menempatkan peta di antara ringkasan dan dua tombol. Hanya satu panel bawah terbuka pada suatu waktu. Tampilan ini juga menjadi bawaan pada komputer. Hanya layar pendek mendatar yang menggunakan kolom samping dengan bagian yang bisa digulir. Area peta tidak berada di balik panel.
 
-Gunakan `tokens.css` untuk warna, tipografi dan jarak, `kit.css` untuk komponen, dan `../lite.css` untuk tata letak. Huruf serif menandai judul editorial. Huruf sistem, biru tua dan warna lapisan mengikuti versi awal tanpa menambah unduhan font. Kotak centang menunjukkan status tanpa bergantung pada warna. Label dan tombol peta memiliki area sentuh minimal 44 × 44 piksel.
+Gunakan `tokens.css` untuk warna, tipografi dan jarak, `kit.css` untuk komponen, dan `../lite.css` untuk tata letak. Judul memakai Lora Bold lokal (lisensi di `OFL.txt`), diikuti periode dan tingkat kepercayaan. Teks lain memakai huruf sistem. Biru tua dan warna lapisan mengikuti versi awal. Kotak centang menunjukkan status tanpa bergantung pada warna. Label dan tombol peta memiliki area sentuh minimal 44 × 44 piksel.
 
 ## Pengujian
 

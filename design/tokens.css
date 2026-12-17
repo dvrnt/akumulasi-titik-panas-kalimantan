@@ -1,3 +1,11 @@
+@font-face {
+  font-family: Lora;
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('Lora-Bold.ttf') format('truetype');
+}
+
 :root {
   color-scheme: light;
   --paper: #fff;
@@ -14,7 +22,7 @@
   --mining: #7f6354;
   --wood: #386d9c;
   --fiber: #3f8e75;
-  --font-ed: Georgia, 'Times New Roman', serif;
+  --font-ed: Lora, Georgia, 'Times New Roman', serif;
   --font-ui: system-ui, -apple-system, 'Segoe UI', sans-serif;
   --caption: .6875rem;
   --small: .75rem;

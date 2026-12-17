@@ -10,7 +10,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 SIZES = [(667, 375), (844, 390), (320, 568), (360, 800), (390, 844), (430, 932),
-         (720, 720), (768, 1024), (1366, 768), (1920, 1080)]
+         (562, 717), (702, 896), (720, 720), (768, 1024), (1366, 768), (1920, 1080)]
 LAYERS = '[aria-controls="layers"]'
 SOURCES = '[aria-controls="sources"]'
 POLYGONS = 'path.leaflet-interactive'
@@ -68,9 +68,18 @@ def polygon_point(page):
 
 
 def exercise(page):
+    page.evaluate('document.fonts.ready')
+    assert page.locator('h1').inner_text() == 'Akumulasi Titik Panas di Kalimantan'
+    assert page.locator('h1 + .subtitle').inner_text() == '1-28 Agustus 2026 | kepercayaan tinggi'
+    assert page.evaluate("""getComputedStyle(document.querySelector('h1')).fontFamily.startsWith('Lora') &&
+                             [...document.fonts].some(f => f.family === 'Lora' && f.status === 'loaded')""")
+    assert page.locator('.layer input:checked').count() == 5
     for width, height in SIZES:
         page.set_viewport_size({'width': width, 'height': height})
         check_layout(page)
+        if height > 520:
+            assert page.is_visible(LAYERS) and not page.is_visible('.panel')
+            assert page.locator('h1').bounding_box()['y'] < page.locator('.subtitle').bounding_box()['y']
         if page.locator(LAYERS).is_visible():
             for button, panel in [(LAYERS, '#layers'), (SOURCES, '#sources')]:
                 page.tap(button)
@@ -130,10 +139,14 @@ def run(browser, url):
             page.route('**/concessions-lite.geojson', lambda route: route.abort(), times=1)
             page.goto(url, wait_until='domcontentloaded')
             page.click('#retryMap')
+            page.wait_for_selector('.fixed-hotspot-dots')
+            page.click(LAYERS)
             page.wait_for_selector('#retryLayers')
             assert page.locator('.fixed-hotspot-dots').is_visible()
             page.click('#retryLayers')
             page.wait_for_selector(POLYGONS)
+            page.click(LAYERS)
+            check_layout(page)
             page.mouse.move(*polygon_point(page))
             page.wait_for_selector('#featureInfo')
             page.mouse.move(0, 0)

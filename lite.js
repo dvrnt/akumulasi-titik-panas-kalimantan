@@ -97,9 +97,16 @@ function initMap() {
   function fitKalimantan() {
     const {x, y} = map.getSize();
     const controls = $('resetView').parentElement;
-    const right = y > x + controls.offsetHeight ? 12 : controls.offsetWidth + 6;
-    map.fitBounds([[-4.25, 108.75], [4.45, 119.1]], {
-      paddingTopLeft: [12, 14], paddingBottomRight: [right, 32], animate: false
+    const bounds = L.latLngBounds([[-4.25, 108.55], [4.45, 119.30]]);
+    const right = y > x + controls.offsetHeight ? 12 : controls.offsetWidth + 22;
+    // Keep northern Borneo visible above the data, as in the reference. Only use
+    // spare height so opening a panel never pushes the southern tip out of frame.
+    const bottom = y < 400 ? 24 : 14;
+    const zoom = map.getBoundsZoom(bounds, false, [12 + right, 14 + bottom]);
+    const regionHeight = map.project(bounds.getSouthWest(), zoom).y - map.project(bounds.getNorthEast(), zoom).y;
+    const top = Math.max(14, Math.min(y / 4, y - regionHeight - bottom - 1));
+    map.fitBounds(bounds, {
+      paddingTopLeft: [12, top], paddingBottomRight: [right, bottom], animate: false
     });
     overview = true;
   }
