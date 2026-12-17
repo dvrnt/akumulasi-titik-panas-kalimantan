@@ -96,7 +96,8 @@ function initMap() {
   let overview = true;
   function fitKalimantan() {
     const {x, y} = map.getSize();
-    const right = y > x + 160 ? 12 : 60;
+    const controls = $('resetView').parentElement;
+    const right = y > x + controls.offsetHeight ? 12 : controls.offsetWidth + 6;
     map.fitBounds([[-4.25, 108.75], [4.45, 119.1]], {
       paddingTopLeft: [12, 14], paddingBottomRight: [right, 32], animate: false
     });
@@ -181,11 +182,14 @@ async function loadConcessions() {
     const response = await fetch('data/mobile/concessions-lite.geojson', {cache: 'force-cache'});
     if (!response.ok) throw new Error('HTTP ' + response.status);
     const {features} = await response.json();
-    const byType = new Map(features.map(feature => [feature.properties.concession_type, feature]));
-    for (const input of layerInputs) {
-      if (!byType.has(input.dataset.concessionType)) throw new Error('Data konsesi tidak lengkap');
+    const inputs = new Map(Array.from(layerInputs, input => [input.dataset.concessionType, input]));
+    const types = new Set(features.map(feature => feature.properties.concession_type));
+    if (![...inputs.keys()].every(type => types.has(type))) throw new Error('Data konsesi tidak lengkap');
+    // Draw in the original dataset order so overlapping concessions retain their stacking order.
+    for (const feature of features) {
+      const input = inputs.get(feature.properties.concession_type);
+      if (input) bindConcession(feature, input);
     }
-    for (const input of layerInputs) bindConcession(byType.get(input.dataset.concessionType), input);
     $('concessionTypeControls').disabled = false;
     $('layerStatus').hidden = true;
   } catch (error) {
